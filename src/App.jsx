@@ -77,6 +77,39 @@ function createNode(type, position = { x: 0, y: 0 }, title = "New Node", descrip
   };
 }
 
+function Btn({ children, onClick, variant = "primary", style = {}, title }) {
+  const base = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "8px 10px",
+    borderRadius: 8,
+    border: "none",
+    cursor: "pointer",
+    fontSize: 14,
+    gap: 8,
+  };
+
+  const variants = {
+    primary: { background: "#2563eb", color: "#fff" },
+    success: { background: "#16a34a", color: "#fff" },
+    danger: { background: "#dc2626", color: "#fff" },
+    warn: { background: "#d97706", color: "#fff" },
+    neutral: { background: "#f3f4f6", color: "#111827", border: "1px solid #e5e7eb" },
+    ghost: { background: "transparent", color: "#374151", border: "1px solid transparent" },
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      style={{ ...base, ...(variants[variant] || variants.primary), ...style }}
+    >
+      {children}
+    </button>
+  );
+}
+
 function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelectedNodes, searchTerm }) {
   const nodeTypes = { custom: CustomNode };
   const reactFlowInstance = useReactFlow();
@@ -97,6 +130,10 @@ function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelec
     }
   };
 
+  const onPaneClick = () => {
+    setSelectedNodes([]);
+  };
+
   const filteredNodes = nodes.map((n) => ({
     ...n,
     selected:
@@ -112,6 +149,7 @@ function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelec
       onConnect={onConnect}
       onNodesChange={onNodesChange}
       onNodeClick={onNodeClick}
+      onPaneClick={onPaneClick}
       fitView
       multiSelectionKeyCode="Shift"
       selectionOnDrag={true}
@@ -490,69 +528,67 @@ export default function App() {
               value={selectedNodes[0].data.meta.description}
               onChange={(e) => updateNode(selectedNodes[0].id, selectedNodes[0].data.meta.title, e.target.value)}
             />
-            <div className="flex space-x-2">
-              <button
-                className="px-3 py-2 bg-red-600 text-white rounded"
-                onClick={() => deleteNodes([selectedNodes[0].id])}
-              >
+            <div style={{ display: "flex", gap: 8 }}>
+              <Btn variant="danger" onClick={() => deleteNodes([selectedNodes[0].id])}>
                 Delete
-              </button>
-              <button className="px-3 py-2 bg-yellow-500 text-white rounded" onClick={duplicateNodes}>
+              </Btn>
+              <Btn variant="neutral" onClick={duplicateNodes}>
                 Duplicate
-              </button>
-              <button
-                style={{ padding: "8px", background: "#2563eb", color: "#fff", borderRadius: 6, border: "none" }}
-                onClick={() => addChild(selectedNodes[0].id)}
-              >
+              </Btn>
+              <Btn variant="primary" onClick={() => addChild(selectedNodes[0].id)}>
                 Add Child
-              </button>
+              </Btn>
+              <Btn variant="ghost" onClick={() => setSelectedNodes([])}>
+                Close
+              </Btn>
             </div>
           </div>
         ) : (
           <div>
             <h2 className="text-lg font-semibold mb-2">Actions</h2>
             <div className="space-y-2">
-              <button
-                style={{ width: "100%", padding: "8px", background: "#16a34a", color: "#fff", borderRadius: 6, border: "none" }}
-                onClick={addOutcome}
-              >
-                Add Outcome
-              </button>
-              <button className="w-full px-3 py-2 bg-indigo-600 text-white rounded" onClick={autoLayout}>
-                Auto Layout
-              </button>
-              <div className="flex space-x-2">
-                <button className="flex-1 px-3 py-2 bg-gray-200 rounded" onClick={undo}>
-                  Undo
-                </button>
-                <button className="flex-1 px-3 py-2 bg-gray-200 rounded" onClick={redo}>
-                  Redo
-                </button>
-              </div>
-              <div className="flex space-x-2">
-                <button className="flex-1 px-3 py-2 bg-blue-500 text-white rounded" onClick={copyNodes}>
-                  Copy
-                </button>
-                <button className="flex-1 px-3 py-2 bg-orange-500 text-white rounded" onClick={cutNodes}>
-                  Cut
-                </button>
-              </div>
-              <div className="flex space-x-2">
-                <button className="flex-1 px-3 py-2 bg-green-500 text-white rounded" onClick={pasteNodes}>
-                  Paste
-                </button>
-                <button className="flex-1 px-3 py-2 bg-purple-500 text-white rounded" onClick={duplicateNodes}>
-                  Duplicate
-                </button>
-              </div>
-              <div className="flex space-x-2">
-                <button className="flex-1 px-3 py-2 bg-slate-700 text-white rounded" onClick={exportTree}>
-                  Export
-                </button>
-                <label className="flex-1 px-3 py-2 bg-slate-200 rounded text-center cursor-pointer">
-                  Import
-                  <input type="file" accept="application/json" onChange={importTree} className="hidden" />
-                </label>
+              <div style={{ display: "grid", gap: 10 }}>
+                <Btn variant="success" onClick={addOutcome} title="Add a top-level outcome">
+                  Add Outcome
+                </Btn>
+                <Btn variant="primary" onClick={autoLayout} title="Automatically layout the tree">
+                  Auto Layout
+                </Btn>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Btn variant="neutral" style={{ flex: 1 }} onClick={undo} title="Undo">
+                    Undo
+                  </Btn>
+                  <Btn variant="neutral" style={{ flex: 1 }} onClick={redo} title="Redo">
+                    Redo
+                  </Btn>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Btn variant="primary" style={{ flex: 1 }} onClick={copyNodes} title="Copy selected">
+                    Copy
+                  </Btn>
+                  <Btn variant="warn" style={{ flex: 1 }} onClick={cutNodes} title="Cut selected">
+                    Cut
+                  </Btn>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Btn variant="success" style={{ flex: 1 }} onClick={pasteNodes} title="Paste from clipboard">
+                    Paste
+                  </Btn>
+                  <Btn variant="ghost" style={{ flex: 1 }} onClick={duplicateNodes} title="Duplicate selected">
+                    Duplicate
+                  </Btn>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Btn variant="neutral" style={{ flex: 1 }} onClick={exportTree} title="Export tree">
+                    Export
+                  </Btn>
+                  <label style={{ flex: 1 }}>
+                    <Btn variant="neutral" style={{ width: "100%" }} title="Import tree">
+                      Import
+                    </Btn>
+                    <input type="file" accept="application/json" onChange={importTree} style={{ display: "none" }} />
+                  </label>
+                </div>
               </div>
             </div>
           </div>
