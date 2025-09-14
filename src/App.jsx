@@ -46,6 +46,7 @@ function CustomNode({ data, selected }) {
     fontSize: "14px",
     fontWeight: "500",
     boxShadow: selected ? "0 0 10px 2px rgba(59,130,246,0.8)" : "none",
+  cursor: "grab",
   };
 
   const isDiamond = type === "experiment";
@@ -73,8 +74,9 @@ function createNode(type, position = { x: 0, y: 0 }, title = "New Node", descrip
   return {
     id: uuidv4(),
     type: "custom",
-    data: { label: `[${type}] ${title}`, meta: { type, title, description } },
+  data: { label: `[${type}] ${title}`, meta: { type, title, description } },
     position,
+  draggable: true,
   };
 }
 
@@ -117,12 +119,13 @@ function Btn({ children, onClick, variant = "primary", style = {}, title }) {
 }
 
 function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelectedNodes, searchTerm, onNodeDragStop }) {
-  const nodeTypes = { custom: CustomNode };
+  const nodeTypes = React.useMemo(() => ({ custom: CustomNode }), []);
   const reactFlowInstance = useReactFlow();
 
-  const onConnect = (params) => setEdges((eds) => addEdge(params, eds));
+  const onConnect = React.useCallback((params) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
 
-  const onNodesChange = (changes) => {
+  const onNodesChange = React.useCallback((changes) => {
+  console.log("FlowWrapper.onNodesChange", changes);
     // apply position/select changes to the nodes array
     const updated = applyNodeChanges(changes, nodes);
     setNodes(updated);
@@ -130,18 +133,39 @@ function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelec
     // update selectedNodes in parent
     const selected = updated.filter((n) => n.selected);
     setSelectedNodes(selected);
-  };
+  }, [nodes, setNodes, setSelectedNodes]);
 
-  const onNodeClick = (_, node) => {
+  const [isDragging, setIsDragging] = React.useState(false);
+  // timestamp of the last drag stop; used to ignore click events that fire just after dragging
+  const lastDragRef = React.useRef(0);
+
+  const onNodeClick = React.useCallback((_, node) => {
+    // ignore clicks that happen during dragging
+  if (isDragging) return;
+  // also ignore clicks that happen immediately after a drag stop (mouseup can trigger a click)
+  if (Date.now() - lastDragRef.current < 250) return;
+    console.log("FlowWrapper.onNodeClick", node?.id, "selected?", node?.selected, "isDragging", isDragging, "lastDragAgo", Date.now()-lastDragRef.current);
     setSelectedNodes([node]);
-    if (reactFlowInstance && reactFlowInstance.fitView) {
-      reactFlowInstance.fitView({ nodes: [node], duration: 800, padding: 0.4 });
-    }
-  };
+  }, [isDragging, setSelectedNodes]);
 
-  const onPaneClick = () => {
-    setSelectedNodes([]);
-  };
+  const onPaneClick = React.useCallback(() => setSelectedNodes([]), [setSelectedNodes]);
+
+  const onNodeDragStart = React.useCallback(() => {
+    console.log("FlowWrapper.onNodeDragStart", Date.now());
+    setIsDragging(true);
+  }, []);
+
+  const onNodeDrag = React.useCallback((event, node) => {
+    console.log("FlowWrapper.onNodeDrag", node?.id, { x: node?.position?.x, y: node?.position?.y });
+  }, []);
+
+  const onNodeDragEnd = React.useCallback((event, node) => {
+    setIsDragging(false);
+    // record when dragging stopped so we can ignore the immediate click event that follows
+    lastDragRef.current = Date.now();
+    console.log("FlowWrapper.onNodeDragStop", node?.id, "at", node?.position, Date.now());
+    if (onNodeDragStop) onNodeDragStop(event, node);
+  }, [onNodeDragStop]);
 
   const filteredNodes = nodes.map((n) => ({
     ...n,
@@ -151,16 +175,19 @@ function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelec
   }));
 
   return (
-    <ReactFlow
+  <ReactFlow
       nodes={filteredNodes}
       edges={edges}
       nodeTypes={nodeTypes}
       onConnect={onConnect}
       onNodesChange={onNodesChange}
       onNodeClick={onNodeClick}
-      onNodeDragStop={onNodeDragStop}
-      onPaneClick={onPaneClick}
-      fitView
+  onNodeDragStart={onNodeDragStart}
+  onNodeDrag={onNodeDrag}
+  onNodeDragStop={onNodeDragEnd}
+  onPaneClick={onPaneClick}
+      nodesDraggable={true}
+      
       multiSelectionKeyCode="Shift"
       selectionOnDrag={true}
     >
@@ -419,6 +446,12 @@ export default function App() {
     setSelectedNodes(newNodes);
   };
 
+  const closeEditor = () => {
+    // clear selectedNodes and also clear the .selected flag on nodes so ReactFlow selection updates
+    setSelectedNodes([]);
+    setNodes((prev) => prev.map((n) => ({ ...n, selected: false })));
+  };
+
   const exportTree = () => {
     const data = { nodes, edges };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -559,7 +592,7 @@ export default function App() {
               <Btn variant="primary" onClick={() => addChild(selectedNodes[0].id)}>
                 Add Child
               </Btn>
-              <Btn variant="ghost" onClick={() => setSelectedNodes([])}>
+              <Btn variant="ghost" onClick={closeEditor}>
                 Close
               </Btn>
               <Btn variant="neutral" onClick={copyNodes}>
