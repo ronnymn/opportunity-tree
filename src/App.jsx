@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import ReactFlow, {
   ReactFlowProvider,
   addEdge,
+  applyNodeChanges,
   MiniMap,
   Controls,
   Background,
@@ -115,17 +116,20 @@ function Btn({ children, onClick, variant = "primary", style = {}, title }) {
   );
 }
 
-function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelectedNodes, searchTerm }) {
+function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelectedNodes, searchTerm, onNodeDragStop }) {
   const nodeTypes = { custom: CustomNode };
   const reactFlowInstance = useReactFlow();
 
   const onConnect = (params) => setEdges((eds) => addEdge(params, eds));
 
   const onNodesChange = (changes) => {
-    const selected = changes.filter((c) => c.selected).map((c) => c.id);
-    if (selected.length > 0) {
-      setSelectedNodes(nodes.filter((n) => selected.includes(n.id)));
-    }
+    // apply position/select changes to the nodes array
+    const updated = applyNodeChanges(changes, nodes);
+    setNodes(updated);
+
+    // update selectedNodes in parent
+    const selected = updated.filter((n) => n.selected);
+    setSelectedNodes(selected);
   };
 
   const onNodeClick = (_, node) => {
@@ -154,6 +158,7 @@ function FlowWrapper({ nodes, edges, setNodes, setEdges, selectedNodes, setSelec
       onConnect={onConnect}
       onNodesChange={onNodesChange}
       onNodeClick={onNodeClick}
+      onNodeDragStop={onNodeDragStop}
       onPaneClick={onPaneClick}
       fitView
       multiSelectionKeyCode="Shift"
@@ -178,6 +183,7 @@ export default function App() {
   const [clipboard, setClipboard] = useState({ nodes: [], edges: [] });
   const [cutMode, setCutMode] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const dragTimeoutRef = React.useRef(null);
 
   const saveHistory = (newNodes, newEdges) => {
     const newState = { nodes: newNodes, edges: newEdges };
@@ -313,6 +319,14 @@ export default function App() {
       ),
       edges
     );
+  };
+
+  const handleNodeDragStop = () => {
+    // debounce rapid drags
+    if (dragTimeoutRef.current) clearTimeout(dragTimeoutRef.current);
+    dragTimeoutRef.current = setTimeout(() => {
+      saveHistory(nodes, edges);
+    }, 200);
   };
 
   const deleteNodes = (ids) => {
@@ -488,6 +502,7 @@ export default function App() {
             selectedNodes={selectedNodes}
             setSelectedNodes={setSelectedNodes}
             searchTerm={searchTerm}
+              onNodeDragStop={handleNodeDragStop}
           />
           </div>
         </div>
