@@ -222,13 +222,24 @@ export default function App() {
     else if (parentType === "solution") childType = "experiment";
     else return;
 
-    const newNode = createNode(childType, { x: 0, y: 0 }, "New " + childType, "Description here...");
-  const newEdges = [...edges, { id: uuidv4(), source: parent.id, target: newNode.id }];
-  const newNodes = [...nodes, newNode];
-  console.log("addChild: parent=", parent.id, "newNode=", newNode.id, { newNodesLength: newNodes.length, newEdgesLength: newEdges.length });
-  saveHistory(newNodes, newEdges);
-  // layout using the new arrays so the node stays visible
-  setTimeout(() => autoLayout(newNodes, newEdges), 50);
+    // compute an initial position near the parent to avoid flicker from 0,0
+    const parentPos = parent.position || { x: 200, y: 100 };
+    const initialPos = { x: (parentPos.x || 200) + 120, y: (parentPos.y || 100) + 80 };
+    const newNode = createNode(childType, initialPos, "New " + childType, "Description here...");
+    const newEdges = [...edges, { id: uuidv4(), source: parent.id, target: newNode.id }];
+    const newNodes = [...nodes, newNode];
+    console.log(
+      "addChild: parent=",
+      parent.id,
+      "parentPos=",
+      parentPos,
+      "newNode=",
+      newNode.id,
+      { newNodesLength: newNodes.length, newEdgesLength: newEdges.length }
+    );
+    saveHistory(newNodes, newEdges);
+    // layout using the new arrays so the node stays visible; slightly longer delay for smoother render
+    setTimeout(() => autoLayout(newNodes, newEdges), 200);
   };
 
   const addOutcome = () => {
@@ -319,7 +330,7 @@ export default function App() {
     }
   saveHistory(finalNodes, finalEdges);
   setSelectedNodes(newNodes);
-  setTimeout(() => autoLayout(finalNodes, finalEdges), 50);
+  setTimeout(() => autoLayout(finalNodes, finalEdges), 200);
   };
 
   const duplicateNodes = () => {
@@ -371,7 +382,7 @@ export default function App() {
   const newNodes = data.nodes || [];
   const newEdges = data.edges || [];
   saveHistory(newNodes, newEdges);
-  setTimeout(() => autoLayout(newNodes, newEdges), 50);
+  setTimeout(() => autoLayout(newNodes, newEdges), 200);
       } catch (err) {
         alert("Invalid JSON file");
       }
