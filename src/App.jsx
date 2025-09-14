@@ -88,15 +88,16 @@ function Btn({ children, onClick, variant = "primary", style = {}, title }) {
     cursor: "pointer",
     fontSize: 14,
     gap: 8,
+  transition: "background 160ms ease, transform 120ms ease, box-shadow 160ms ease",
   };
 
   const variants = {
-    primary: { background: "#2563eb", color: "#fff" },
-    success: { background: "#16a34a", color: "#fff" },
-    danger: { background: "#dc2626", color: "#fff" },
-    warn: { background: "#d97706", color: "#fff" },
-    neutral: { background: "#f3f4f6", color: "#111827", border: "1px solid #e5e7eb" },
-    ghost: { background: "transparent", color: "#374151", border: "1px solid transparent" },
+  primary: { background: "#eef2ff", color: "#1e293b", boxShadow: "none", border: "1px solid #e6e9ff" },
+  success: { background: "#ecfdf5", color: "#065f46", border: "1px solid #d1fae5" },
+  danger: { background: "#fff1f2", color: "#7f1d1d", border: "1px solid #fee2e2" },
+  warn: { background: "#fff7ed", color: "#92400e", border: "1px solid #ffedd5" },
+  neutral: { background: "#f8fafc", color: "#111827", border: "1px solid #eef2f7" },
+  ghost: { background: "transparent", color: "#374151", border: "1px solid transparent" },
   };
 
   return (
@@ -104,6 +105,10 @@ function Btn({ children, onClick, variant = "primary", style = {}, title }) {
       onClick={onClick}
       title={title}
       style={{ ...base, ...(variants[variant] || variants.primary), ...style }}
+      onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-1px)")}
+      onMouseLeave={(e) => (e.currentTarget.style.transform = "none")}
+      onFocus={(e) => (e.currentTarget.style.boxShadow = "0 6px 18px rgba(16,24,40,0.06)")}
+      onBlur={(e) => (e.currentTarget.style.boxShadow = "none")}
     >
       {children}
     </button>
@@ -490,11 +495,12 @@ export default function App() {
       <div
         style={{
           width: 320,
-          background: "#fff",
-          boxShadow: "0 0 8px rgba(0,0,0,0.08)",
-          borderLeft: "1px solid #e5e7eb",
-          padding: 16,
+          background: "#fbfdff",
+          boxShadow: "0 6px 18px rgba(16,24,40,0.04)",
+          borderLeft: "1px solid #eef2f7",
+          padding: 18,
           overflowY: "auto",
+          borderRadius: "0 8px 8px 0",
         }}
       >
         <div className="flex mb-4 space-x-2">
@@ -528,7 +534,7 @@ export default function App() {
               value={selectedNodes[0].data.meta.description}
               onChange={(e) => updateNode(selectedNodes[0].id, selectedNodes[0].data.meta.title, e.target.value)}
             />
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Btn variant="danger" onClick={() => deleteNodes([selectedNodes[0].id])}>
                 Delete
               </Btn>
@@ -540,6 +546,15 @@ export default function App() {
               </Btn>
               <Btn variant="ghost" onClick={() => setSelectedNodes([])}>
                 Close
+              </Btn>
+              <Btn variant="neutral" onClick={copyNodes}>
+                Copy
+              </Btn>
+              <Btn variant="warn" onClick={cutNodes}>
+                Cut
+              </Btn>
+              <Btn variant="neutral" onClick={pasteNodes}>
+                Paste
               </Btn>
             </div>
           </div>
